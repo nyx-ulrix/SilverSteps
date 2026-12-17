@@ -552,3 +552,4 @@ textarea { resize: vertical; }
 .pin-from { border-color: var(--accent) !important; background: #fff !important; }
 
 .key-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.key-dialog { width: min(92vw, 440px); padding: 20px; }

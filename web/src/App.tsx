@@ -620,7 +620,7 @@ export default function App() {
     const match = visibleGaps.find(g => g.barrier === barrier && metresBetween(g.at, [selCluster.lng, selCluster.lat]) <= 40) ?? null
     body = <>
       <div className="detail-bar"><span /><CloseButton onClick={() => setSel(null)} /></div>
-      <ClusterDetail cluster={selCluster} reports={clusterReports} match={match} onGap={pickGap} />
+      <ClusterDetail cluster={selCluster} reports={clusterReports} match={match} onGap={pickGap} onAiKey={() => setTick(n => n + 1)} />
     </>
   } else if (selRoute) {
     // A route barrier links to a fix when a gap with that barrier sits on the route.

@@ -27,11 +27,11 @@
 
 AI summaries of report clusters use **your** Anthropic key. The site has no key of its own.
 
-1. Get a key at [console.anthropic.com](https://console.anthropic.com/) (`sk-ant-…`).
-2. On the main site, pick a town and open the **Reports** tab.
-3. Open **AI summaries**, paste the key and press **Save key**.
-4. Clusters without a summary now get one within a few seconds (title, issue, severity, suggested fix). Each summary is a single small Claude call charged to your key, and is then cached for everyone.
-5. **Remove key** deletes it from this browser.
+1. Get a key at [console.anthropic.com](https://console.anthropic.com/settings/keys) (`sk-ant-…`).
+2. On the main site, pick a town, open the **Reports** tab and click a cluster of reports.
+3. Click **Summarise with AI**. If you have no key saved yet, a popup asks for one: paste it and press Enter (or **Save and summarise**). Esc cancels.
+4. The summary starts straight away (title, issue, severity, suggested fix). Each summary is one small Claude call charged to your key, and is then cached for everyone. With a key saved, new clusters are summarised automatically.
+5. To change or remove the key later, open **AI summaries** at the bottom of the report list.
 
 The key is stored only in your browser's `localStorage` and sent with each cluster request in the `X-Anthropic-Key` header. The server uses it for that call only and never stores or logs it.
 

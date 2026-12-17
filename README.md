@@ -72,7 +72,7 @@ The heavy lifting happens offline: `pipeline/build.py` turns open data into abou
 - **Photo-checked:** the busiest paths were checked by Claude against Street View photos for things OSM rarely records (no shelter, no handrails, obstructions, missing tactile paving).
 - **Resident corrections:** mark a finding correct or wrong, add a missed barrier, or draw the route you really walk. Corrections re-rank the fixes on the spot.
 - **Resident reports:** live clusters of reports from the companion site, with photos, matched to modelled barriers, and an AI summary plus suggested fix per cluster.
-- **Bring-your-own AI key:** AI summaries use the visitor's own Anthropic key, kept only in their browser.
+- **Bring-your-own AI key:** AI summaries use the visitor's own Anthropic key: a popup asks for it the first time they click **Summarise with AI**, and it stays only in their browser.
 - Light and dark map, keyboard navigation, screen-reader labels, shareable URLs (`#ang-mo-kio/fixes/mobility`).
 
 **Resident companion** (`/report`)

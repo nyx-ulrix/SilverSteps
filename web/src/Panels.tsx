@@ -727,6 +727,34 @@ export function RouteDetail({ route, likelihood, typeLabel, barriers, onGap }: {
 
 /* ---------- Resident reports ---------- */
 
+/** Asks for the visitor's Anthropic key at the moment an AI action needs it, then lets the action carry on. */
+export function KeyDialog({ open, onClose, onSaved }: { open: boolean; onClose: () => void; onSaved: () => void }) {
+  const dlg = useRef<HTMLDialogElement>(null)
+  const [draft, setDraft] = useState('')
+  const input = useRef<HTMLInputElement>(null)
+  useEffect(() => { if (open) { setDraft(''); dlg.current?.showModal(); input.current?.focus() } else dlg.current?.close() }, [open])
+  const valid = /^sk-ant-[A-Za-z0-9_-]{20,}$/.test(draft.trim())
+  return (
+    <dialog ref={dlg} className="lightbox key-dialog" onClose={onClose} aria-labelledby="key-dlg-h"
+      onKeyDown={e => { if (e.key === 'Escape') e.stopPropagation() /* close this dialog only, not the panel under it */ }}>
+      <form className="stack-sm" onSubmit={e => { e.preventDefault(); if (!valid) return; aiKey.set(draft.trim()); onSaved(); onClose() }}>
+        <h2 id="key-dlg-h">Add your Anthropic key</h2>
+        <p className="muted">AI summaries run on your own key. Get one at <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noreferrer">console.anthropic.com</a>. It stays in this browser and is sent only with summary requests. Change or remove it later under AI summaries in the report list.</p>
+        <div className="field">
+          <label htmlFor="key-dlg-in">Anthropic API key</label>
+          <input ref={input} id="key-dlg-in" type="password" autoComplete="off" spellCheck={false} placeholder="sk-ant-…"
+            value={draft} onChange={e => setDraft(e.target.value)} aria-invalid={draft !== '' && !valid} />
+        </div>
+        {draft !== '' && !valid && <p className="muted" role="status">Keys start with sk-ant-.</p>}
+        <div className="key-actions">
+          <button type="submit" className="btn btn-primary" disabled={!valid}>Save and summarise</button>
+          <button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
+        </div>
+      </form>
+    </dialog>
+  )
+}
+
 /** Bring-your-own Anthropic key for AI summaries of report clusters. Lives only in this browser (localStorage). */
 function AiKeyField() {
   const [saved, setSaved] = useState(aiKey.get)
@@ -809,9 +837,10 @@ export function ReportList({ clusters, loading, stale, cats, onCat, range, onRan
   )
 }
 
-export function ClusterDetail({ cluster, reports, match, onGap }: {
-  cluster: Cluster; reports: ReportRow[]; match: Gap | null; onGap: (g: Gap) => void
+export function ClusterDetail({ cluster, reports, match, onGap, onAiKey }: {
+  cluster: Cluster; reports: ReportRow[]; match: Gap | null; onGap: (g: Gap) => void; onAiKey: () => void
 }) {
+  const [asking, setAsking] = useState(false)
   const [big, setBig] = useState<ReportRow | null>(null)
   const dlg = useRef<HTMLDialogElement>(null)
   useEffect(() => { if (big) dlg.current?.showModal() }, [big])
@@ -836,7 +865,13 @@ export function ClusterDetail({ cluster, reports, match, onGap }: {
           <p><strong>Suggested fix:</strong> {ai.suggested_fix}</p>
           <p className="muted">Severity {ai.severity} of 3. Written by an AI model from what residents said; check on site.</p>
         </div>
-      ) : <p className="muted">No AI summary yet. Add your own Anthropic key under AI summaries in the report list to make one. The reports are listed below.</p>}
+      ) : aiKey.get() ? <p className="muted">No AI summary yet. The reports are listed below.</p> : (
+        <div className="stack-sm">
+          <p className="muted">No AI summary yet. The reports are listed below.</p>
+          <button type="button" className="btn btn-secondary" onClick={() => setAsking(true)}>Summarise with AI</button>
+          <KeyDialog open={asking} onClose={() => setAsking(false)} onSaved={onAiKey} />
+        </div>
+      )}
       {match && (
         <button type="button" className="row gap-row" onClick={() => onGap(match)}>
           <BarrierBadge barrier={match.barrier} severity={match.severity} />
