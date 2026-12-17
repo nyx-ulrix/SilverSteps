@@ -1,0 +1,15 @@
+{
+  "name": "silversteps",
+  "type": "python",
+  "dockerfile": "Dockerfile",
+  "build": "cd web && npm ci && npm run build && cd .. && pip install -r server/requirements.txt",
+  "start": "cd server && STATIC_DIR=../web/dist uvicorn app:app --host 0.0.0.0 --port $PORT",
+  "port_env": "PORT",
+  "health": "/api/health",
+  "byo_keys": ["anthropic"],
+  "env_needed": {
+    "DEPLOYER_DB_<SOURCE>_URL": "runtime, injected by Deployer: the MariaDB the existing silversteps project already has. Corrections, resident routes and reports live there.",
+    "DATABASE_URL": "optional, runtime: overrides the DEPLOYER_DB auto-detection. With neither set the server falls back to SQLite (not persistent)."
+  },
+  "notes": "ALREADY DEPLOYED as Deployer project 'silversteps' (silversteps.liewjiaen.com) from the Dockerfile: do not create a second deployment, only put the existing one under start-on-visit / idle-shutdown rules. The Dockerfile builds the Vite site and serves it from FastAPI (one process). Anthropic is bring-your-own: visitors paste a key under Reports > AI summaries (localStorage) and it is sent per request as X-Anthropic-Key; the server never reads ANTHROPIC_API_KEY, so unset it on the deployment. GOOGLE_MAPS_API_KEY is only used by the offline pipeline scripts, not at runtime. web/public/data is ~71 MB of prebuilt JSON, so the first build is slow; cold start after that is a few seconds."
+}

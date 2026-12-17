@@ -4,6 +4,7 @@ import {
   UsersThreeIcon, WarningIcon, ArrowClockwiseIcon,
 } from '@phosphor-icons/react'
 import { BarrierBadge, ReportBadge } from './Badge.tsx'
+import { aiKey } from './api.ts'
 import { ago, CATEGORIES, catOf, type Category, type Cluster, type ReportRow } from './categories.ts'
 import { FAMILY_LABEL, FAMILY_OF, type Family } from './MapView.tsx'
 import { sortGaps, type BlockRoute, type RiskArea } from './logic.ts'
@@ -726,6 +727,31 @@ export function RouteDetail({ route, likelihood, typeLabel, barriers, onGap }: {
 
 /* ---------- Resident reports ---------- */
 
+/** Bring-your-own Anthropic key for AI summaries of report clusters. Lives only in this browser (localStorage). */
+function AiKeyField() {
+  const [saved, setSaved] = useState(aiKey.get)
+  const [draft, setDraft] = useState('')
+  const save = () => { const k = draft.trim(); aiKey.set(k); setSaved(k); setDraft('') }
+  return (
+    <details className="disclosure">
+      <summary>AI summaries {saved ? '(your key is on)' : '(add your Anthropic key)'}</summary>
+      <form className="stack-sm" onSubmit={e => { e.preventDefault(); save() }}>
+        <div className="field">
+          <label htmlFor="ai-key">Anthropic API key</label>
+          <input id="ai-key" type="password" autoComplete="off" spellCheck={false} placeholder={saved ? 'Saved: ••••' + saved.slice(-4) : 'sk-ant-…'}
+            value={draft} onChange={e => setDraft(e.target.value)} aria-describedby="ai-key-help"
+            onKeyDown={e => { if (e.key === 'Escape' && draft) { e.stopPropagation(); setDraft('') } }} />
+        </div>
+        <p id="ai-key-help" className="muted">Kept only in this browser and sent with each request so Claude can summarise new report clusters. Summaries already made stay visible without a key.</p>
+        <div className="key-actions">
+          <button type="submit" className="btn btn-secondary" disabled={!draft.trim()}>Save key</button>
+          {saved && <button type="button" className="btn btn-secondary" onClick={() => { aiKey.set(''); setSaved('') }}>Remove key</button>}
+        </div>
+      </form>
+    </details>
+  )
+}
+
 export type Range = '7' | '30' | 'all'
 export const clusterScore = (c: Cluster) => c.count * (c.ai?.severity ?? 1)
 const topCat = (c: Cluster) => Object.entries(c.categories).sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'other'
@@ -778,6 +804,7 @@ export function ReportList({ clusters, loading, stale, cats, onCat, range, onRan
           {clusters.length > limit && <button type="button" className="btn btn-secondary wide" onClick={() => setLimit(l => l + 10)}>Show more ({clusters.length - limit} left)</button>}
         </>
       )}
+      <AiKeyField />
     </section>
   )
 }
@@ -809,7 +836,7 @@ export function ClusterDetail({ cluster, reports, match, onGap }: {
           <p><strong>Suggested fix:</strong> {ai.suggested_fix}</p>
           <p className="muted">Severity {ai.severity} of 3. Written by an AI model from what residents said; check on site.</p>
         </div>
-      ) : <p className="muted">No AI summary yet. The reports are listed below.</p>}
+      ) : <p className="muted">No AI summary yet. Add your own Anthropic key under AI summaries in the report list to make one. The reports are listed below.</p>}
       {match && (
         <button type="button" className="row gap-row" onClick={() => onGap(match)}>
           <BarrierBadge barrier={match.barrier} severity={match.severity} />

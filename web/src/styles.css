@@ -161,7 +161,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .field label { font-weight: 600; }
 .search { position: relative; }
 .search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-2); pointer-events: none; }
-input[type='search'], select, textarea {
+input[type='search'], input[type='password'], select, textarea {
   width: 100%; min-height: 44px; padding: 8px 12px;
   background: var(--surface); border: 1px solid #71717a; border-radius: var(--radius);
 }
@@ -550,3 +550,5 @@ textarea { resize: vertical; }
 /* selected pin: ~40 px with a white ring */
 .pin { width: 40px !important; height: 40px !important; border-width: 6px !important; border-color: #fff !important; }
 .pin-from { border-color: var(--accent) !important; background: #fff !important; }
+
+.key-actions { display: flex; gap: 8px; flex-wrap: wrap; }

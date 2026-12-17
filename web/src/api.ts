@@ -6,8 +6,8 @@ export class ApiError extends Error {
 }
 const isBackup = (r: Response) => r.status === 503 && r.headers.get('x-silversteps') === 'backup'
 
-export async function getJSON<T>(url: string): Promise<T> {
-  const r = await fetch(url)
+export async function getJSON<T>(url: string, headers?: HeadersInit): Promise<T> {
+  const r = await fetch(url, { headers })
   if (!r.ok) throw new ApiError(url, isBackup(r))
   // Vite dev serves index.html for missing files; treat non-JSON as missing.
   if (!(r.headers.get('content-type') ?? '').includes('json')) throw new Error(`${url}: not found`)
@@ -27,4 +27,12 @@ export const api = {
   sendFeedback: (b: { town: string; segment: string; gap?: string; barrier?: string; verdict: Verdict; note?: string }) =>
     post<Feedback>('/api/feedback', b),
   sendRoute: (b: { town: string; destination_type?: string; coords: LngLat[] }) => post<Route>('/api/routes', b),
+}
+
+/** Visitor's own Anthropic key (bring-your-own-key), kept only in this browser and sent per request. */
+const KEY = 'ss-anthropic-key'
+export const aiKey = {
+  get: () => { try { return localStorage.getItem(KEY) ?? '' } catch { return '' } },
+  set: (k: string) => { try { if (k) localStorage.setItem(KEY, k); else localStorage.removeItem(KEY) } catch { /* storage blocked */ } },
+  headers: (): HeadersInit => { const k = aiKey.get(); return k ? { 'x-anthropic-key': k } : {} },
 }

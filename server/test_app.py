@@ -78,3 +78,14 @@ def test_coarse_accuracy_kept():
     m.HITS.clear()
     r = c.post("/api/reports", json={"lat": 1.2962745, "lng": 103.786772, "accuracy_m": 150000, "category": "steps"})
     assert r.status_code == 201
+
+
+def test_ai_needs_visitor_key(monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-owner-key-should-never-be-used-xxxx")
+    calls = []
+    monkeypatch.setattr(m._ai_pool, "submit", lambda *a: calls.append(a))
+    cl = c.get("/api/reports/clusters", params={"town": "ang-mo-kio"}).json()
+    assert cl and not cl[0]["ai_pending"] and calls == []  # no header: owner key in env is ignored
+    k = "sk-ant-visitor-" + "a" * 30
+    cl = c.get("/api/reports/clusters", params={"town": "ang-mo-kio"}, headers={"x-anthropic-key": k}).json()
+    assert cl[0]["ai_pending"] and calls and calls[0][-1] == k

@@ -4,7 +4,7 @@ import type { Map as MLMap } from 'maplibre-gl'
 import type { FeatureCollection, LineString } from 'geojson'
 import { MegaphoneIcon, XIcon, InfoIcon, PathIcon, CaretUpIcon, CaretDownIcon, StackIcon, UsersIcon, WheelchairIcon, EyeIcon, FunnelIcon } from '@phosphor-icons/react'
 import MapView, { riskLetter, type BarrierIcon, FAMILY_LABEL, FAMILY_OF, MAP_COLORS, type Family, type FlyTarget, type Layers, type Scheme } from './MapView.tsx'
-import { api, ApiError, getJSON } from './api.ts'
+import { aiKey, api, ApiError, getJSON } from './api.ts'
 import { BarrierBadge, ReportBadge } from './Badge.tsx'
 import { CATEGORIES, CAT, type Category, type Cluster, type ReportRow } from './categories.ts'
 import {
@@ -295,7 +295,7 @@ export default function App() {
     let live = true
     const since = range === 'all' ? '' : `&since=${new Date(Date.now() - +range * 86400000).toISOString().slice(0, 10)}`
     const pull = () => {
-      getJSON<Cluster[]>(`/api/reports/clusters?town=${encodeURIComponent(slug)}${since}`).then(c => {
+      getJSON<Cluster[]>(`/api/reports/clusters?town=${encodeURIComponent(slug)}${since}`, aiKey.headers()).then(c => {
         if (!live) return
         setClusters(c); setClusterFails(0); setClustersAt(new Date())
       }, () => live && setClusterFails(n => n + 1))

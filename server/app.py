@@ -171,7 +171,7 @@ app.add_middleware(GZipMiddleware, minimum_size=1000)  # town segment files are 
 
 @app.get("/api/health")
 def health():
-    return {"ok": True, "db": "sqlite" if IS_SQLITE else "mariadb", "ai": bool(os.environ.get("ANTHROPIC_API_KEY"))}
+    return {"ok": True, "db": "sqlite" if IS_SQLITE else "mariadb", "ai": "bring-your-own-key"}
 
 
 @app.get("/api/feedback")
@@ -397,7 +397,9 @@ def cluster(reports):
     return groups
 
 
-# ---- AI consolidation (Claude). Optional: without ANTHROPIC_API_KEY clusters come back with ai = null.
+# ---- AI consolidation (Claude). Bring-your-own-key: the visitor's key arrives per request in the X-Anthropic-Key
+# header and is used for that call only (never stored or logged). No server key is ever used, so without a header
+# uncached clusters come back with ai = null. Summaries, once made, are cached for everyone.
 AI_MODEL = "claude-opus-5-5"
 BarrierOrOther = Literal["steps", "crossing", "kerb", "no_shelter", "rest_gap", "surface", "dark", "slope", "steep",
                          "obstruction", "no_tactile", "no_handrail", "silent_signal", "other"]
@@ -422,7 +424,7 @@ _ai_pool = ThreadPoolExecutor(2)
 _ai_busy, _ai_lock = set(), threading.Lock()
 
 
-def consolidate(key, report_ids):
+def consolidate(key, report_ids, api_key):
     try:
         import anthropic
         with Session(engine) as s:
@@ -434,7 +436,7 @@ def consolidate(key, report_ids):
             lines = [f"- Report {i + 1} ({r.created:%Y-%m-%d}): category={r.category}; "
                      f"description={json.dumps(r.description or '')}" for i, r in enumerate(rs)]
         content.append({"type": "text", "text": AI_PROMPT + "\n\n" + "\n".join(lines)})
-        resp = anthropic.Anthropic().beta.messages.parse(
+        resp = anthropic.Anthropic(api_key=api_key).beta.messages.parse(
             model=AI_MODEL, max_tokens=4000, output_config={"effort": "low"},
             betas=["server-side-fallback-2026-07-01"], fallbacks="default",
             messages=[{"role": "user", "content": content}], output_format=Consolidated)
@@ -445,17 +447,18 @@ def consolidate(key, report_ids):
         with Session(engine) as s:
             s.merge(ClusterSummary(key=key, ai=json.dumps(out)))
             s.commit()
-    except Exception:
-        log.exception("AI consolidation failed for %s", key)
+    except Exception as e:  # exception type only: never risk echoing the visitor's key into logs
+        log.warning("AI consolidation failed for %s: %s", key, type(e).__name__)
     finally:
         with _ai_lock:
             _ai_busy.discard(key)
 
 
 @app.get("/api/reports/clusters")
-def report_clusters(town: str = Query(pattern=TOWN), category: Optional[str] = Query(None, pattern=r"^[a-z_,]{1,120}$"),
-                    since: Optional[datetime] = None):
-    ai_on = bool(os.environ.get("ANTHROPIC_API_KEY"))
+def report_clusters(request: Request, town: str = Query(pattern=TOWN),
+                    category: Optional[str] = Query(None, pattern=r"^[a-z_,]{1,120}$"), since: Optional[datetime] = None):
+    api_key = (request.headers.get("x-anthropic-key") or "").strip()
+    ai_on = bool(re.fullmatch(r"sk-ant-[A-Za-z0-9_-]{20,200}", api_key))
     out = []
     with Session(engine) as s:
         for g in cluster(query_reports(s, town, category, since)):
@@ -466,7 +469,7 @@ def report_clusters(town: str = Query(pattern=TOWN), category: Optional[str] = Q
                 with _ai_lock:
                     if key not in _ai_busy:
                         _ai_busy.add(key)
-                        _ai_pool.submit(consolidate, key, ids)
+                        _ai_pool.submit(consolidate, key, ids, api_key)
             created = [r.created for r in g["rs"]]
             out.append({"id": key, "lng": round(g["c"][0], 6), "lat": round(g["c"][1], 6), "count": len(ids),
                         "categories": dict(Counter(r.category for r in g["rs"])), "report_ids": ids,
