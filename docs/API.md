@@ -2,7 +2,7 @@
 
 Base URL: `https://silversteps.liewjiaen.com` (or `http://localhost:8000`). All bodies are JSON. Interactive docs (OpenAPI) are served at `/docs`.
 
-Validation errors return `422` with FastAPI's usual `detail` array. Every `POST` is rate limited to **30 per IP per 10 minutes** (`429`). POST bodies over 6 MB get `413`.
+Validation errors return `422` with FastAPI's usual `detail` array. `POST` requests and postal code lookups share a limit of **30 per IP per 10 minutes** (`429`). POST bodies over 6 MB get `413`.
 
 `town` is always a slug matching `^[a-z0-9-]{1,40}$` (for example `ang-mo-kio`); the list is in `/data/index.json`.
 

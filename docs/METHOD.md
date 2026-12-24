@@ -1,6 +1,6 @@
 # Method
 
-SilverSteps is a model, not a count. This page explains each step so the numbers can be checked and argued with. The longer version, with sources, is in [SilverSteps_Tech_and_Method.pdf](SilverSteps_Tech_and_Method.pdf).
+SilverSteps is a model, not a count. This page explains each step so the numbers can be checked and argued with. For the algorithms and code read [Implementation](IMPLEMENTATION.md). The original write-up, with sources, is [SilverSteps_Tech_and_Method.pdf](SilverSteps_Tech_and_Method.pdf). It dates from 31 October 2026, and its hosting section is out of date.
 
 ```mermaid
 flowchart TD
@@ -74,6 +74,8 @@ Each segment is checked against OSM tags and, for the busiest paths, against Str
 | Rough surface | 1 | Resurface | cl. 4.1.1 |
 | Unlit at night | 1 | Path lighting | cl. 9.1 |
 
+Missing seats and shelter are flagged only on the busiest quarter of each town's paths, because OSM records few of them. Paths within 150 m of a bus stop or MRT exit are always checked for shelter.
+
 Attributes OSM usually does not record are shown as "needs field check", never as barriers. Each barrier is tagged with who it affects most (mobility aid, low vision) and a likely owner (Town Council or HDB; LTA for crossings and signals).
 
 ## 5. Photo checks
@@ -82,11 +84,11 @@ Attributes OSM usually does not record are shown as "needs field check", never a
 
 ## 6. Ranking
 
-`impact = footfall × severity`, halved when the HDB Town Design Guides already plan or have built that work (`pipeline/raw/planned_works.json`). The app can also sort by seniors helped, by resident reports, or by effort (quick wins).
+`impact = footfall × severity`, halved when the HDB Town Design Guides already plan or have built that work (`pipeline/raw/planned_works.json`). The halving applies to the Fixes list, not to the national list or the risk areas. The app can also sort by seniors helped, by resident reports, or by effort (quick wins).
 
 ## 7. Residents close the loop
 
-- **Corrections** (correct / wrong / missed) re-rank fixes immediately for everyone.
+- **Corrections** (correct / wrong / missed) re-rank fixes immediately for everyone. The newest verdict counts; there is no voting.
 - **Drawn routes** are compared with the model: the share of each resident route that runs along a busy modelled segment is shown as a check on the model.
 - **Reports** from `/report` are clustered within 60 m, matched to nearby modelled barriers, and summarised by Claude using the visitor's own key.
 
@@ -94,5 +96,7 @@ Attributes OSM usually does not record are shown as "needs field check", never a
 
 - Senior counts are spread evenly by dwelling units within a subzone.
 - Trip rates are assumptions, not survey data.
-- OSM coverage of kerbs, lighting, benches and surfaces is uneven; missing tags are not treated as barriers.
+- OSM coverage of kerbs, lighting, benches and surfaces is uneven; missing tags are not treated as barriers. Seat gaps are measured to mapped benches and bus stops, so an unmapped bench shows as a gap.
 - Photo checks cover only the busiest paths, and photos may be years old.
+- Photo findings add or remove barriers but do not change the modelled routes.
+- The results have not been compared with real pedestrian counts.

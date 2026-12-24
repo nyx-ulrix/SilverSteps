@@ -1,4 +1,6 @@
-# Guides
+# User guide
+
+How to use the site. To run or rebuild it, read [Development](DEVELOPMENT.md).
 
 ## Tutorial: find the most useful fix in your town
 
@@ -34,38 +36,3 @@ AI summaries of report clusters use **your** Anthropic key. The site has no key 
 5. To change or remove the key later, open **AI summaries** at the bottom of the report list.
 
 The key is stored only in your browser's `localStorage` and sent with each cluster request in the `X-Anthropic-Key` header. The server uses it for that call only and never stores or logs it.
-
-## How to run it locally
-
-See [Quick start](../README.md#quick-start). In short: build `web/`, then run `uvicorn app:app` in `server/`. Without `DATABASE_URL` the server uses SQLite at `server/local.db`.
-
-## Rebuild the data
-
-Needs Python 3.12, about 4 GB of RAM and an hour or two for every town (Overpass and OneMap are rate limited; downloads are cached in `pipeline/cache/`, so reruns resume).
-
-```bash
-python -m venv .venv
-.venv/Scripts/pip install osmnx geopandas scikit-learn anthropic requests
-.venv/Scripts/python pipeline/build.py                 # all towns; or pass slugs: build.py bedok bishan
-REBUILD=1 .venv/Scripts/python pipeline/build.py       # redo towns already built
-```
-
-Optional enrichment (needs a `.env` at the repo root, see `.env.example`):
-
-```bash
-cd pipeline
-../.venv/Scripts/python streetview_refs.py             # GOOGLE_MAPS_API_KEY: nearest panorama per gap (metadata, not billed)
-../.venv/Scripts/python vision.py --per-town 30        # + ANTHROPIC_API_KEY: photo-check the busiest paths
-cd .. && REBUILD=1 .venv/Scripts/python pipeline/build.py   # fold photo findings into barriers
-```
-
-`pipeline/run_all.sh` runs the whole refresh in order.
-
-## How to deploy
-
-The repo deploys as one Docker container (`Dockerfile`): Node builds `web/dist`, then a Python image serves it with FastAPI on `$PORT` (default 8000). Give it a MariaDB/MySQL URL in `DATABASE_URL` (or a `DEPLOYER_DB_<SOURCE>_URL`), otherwise data is lost on restart. Health check: `GET /api/health`. Do not set `ANTHROPIC_API_KEY` on the server; it is ignored. `deploy/deployer.json` describes the same for Deployer.
-
-## How to add a destination type or barrier
-
-- Destination: add it to `DEST_TYPES` in `pipeline/build.py` with a label and weekly trip rate, load its points in `build_town`, add it to `Dest` in `server/app.py` and its family in `web/src/MapView.tsx` (`FAMILY_OF`). Rebuild.
-- Barrier: add it to `BARRIERS`, `RULES` and `PROFILES` in `build.py`, to `Barrier` in `server/app.py`, and an icon in `web/src/Badge.tsx`. Rebuild.
